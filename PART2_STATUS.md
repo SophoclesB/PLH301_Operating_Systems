@@ -38,9 +38,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 | Κομμάτι | Αρχεία |
 |---|---|
-| Pipes | ΤΕΛΕΙΩΣΕ. kernel_pipe.c, pipe_tests 6/6 (1,2,4 πυρήνες), shell `ls, cap, lenum` ΟΚ, valgrind καθαρό. |
+| Pipes | `kernel_pipe.h`, `kernel_pipe.c` |
 | Sockets | `kernel_socket.h`, `kernel_socket.c` |
-| OpenInfo | ΤΕΛΕΙΩΣΕ. sys_OpenInfo/info_read (kernel_proc.c), 3 tests στα user_tests (basic, εξαντλημένα fid, zombie), shell `sysinfo` ΟΚ, valgrind καθαρό. |
+| OpenInfo | `kernel_proc.c` (`sys_OpenInfo`) |
 
 ## Tests
 
@@ -55,9 +55,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 | Κομμάτι | Κατάσταση |
 |---|---|
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
-| Pipes | Υλοποιημένα (kernel_pipe.c). pipe_tests 6/6 σε 1,2,4 πυρήνες, thread_tests 14/14, valgrind καθαρό σε 3 tests. Μένει: δοκιμή του pipeline ls, cap, lenum στο shell. |
-| Sockets | Δεν ξεκίνησε (Read/Write θέλουν πρώτα τα pipes) |
-| OpenInfo | Υλοποιημένο (sys_OpenInfo, info_read στο kernel_proc.c) + test_openinfo_basic στα user_tests, περνά σε 1,2 πυρήνες, valgrind καθαρό. Μένει: sysinfo στο shell, 1-2 ακόμα tests (zombie, fid εξαντλημένα). |
+| Pipes | ΤΕΛΕΙΩΣΕ. kernel_pipe.c, pipe_tests 6/6 (1,2,4 πυρήνες), shell `ls, cap, lenum` ΟΚ, valgrind καθαρό. |
+| Sockets | Δεν ξεκίνησε. Τα pipes που χρειάζονται υπάρχουν ήδη στο part2. |
+| OpenInfo | ΤΕΛΕΙΩΣΕ. sys_OpenInfo/info_read (kernel_proc.c), 3 tests στα user_tests (basic, εξαντλημένα fid, zombie), shell `sysinfo` ΟΚ, valgrind καθαρό. |
 
 ## Αποφάσεις
 
