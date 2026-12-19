@@ -46,7 +46,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 - Pipes: `./validate_api -c 1,2 -t 1,2 pipe_tests`, shell: `ls | cap | lenum`
 - Sockets: `./validate_api -c 2 -t 2 socket_tests`, shell: `rserver` στο terminal 0, `rcli repeat 10 symposium 10 5` στο 1
-- OpenInfo: δεν έχει έτοιμα tests. Shell: `repeat 10 symposium 10 5` στο terminal 0, `sysinfo` στο 1
+- OpenInfo: δικά μας tests: `./validate_api -c 1,2,4 -t 1 test_openinfo_basic test_openinfo_fails_on_exhausted_fid test_openinfo_shows_zombie`. Shell: `repeat 10 symposium 10 5` στο terminal 0, `sysinfo` στο 1
 - Πάντα: `./validate_api -t 2 basic_tests` και `thread_tests`
 - Τέλος: `./validate_api -c 1,2,4 -t 0,1,2 pipe_tests socket_tests basic_tests thread_tests`
 
