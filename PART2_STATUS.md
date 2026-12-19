@@ -57,7 +57,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
 | Pipes | Υλοποιημένα (kernel_pipe.c). pipe_tests 6/6 σε 1,2,4 πυρήνες, thread_tests 14/14, valgrind καθαρό σε 3 tests. Μένει: δοκιμή του pipeline ls, cap, lenum στο shell. |
 | Sockets | Δεν ξεκίνησε (Read/Write θέλουν πρώτα τα pipes) |
-| OpenInfo | Δεν ξεκίνησε |
+| OpenInfo | Υλοποιημένο (sys_OpenInfo, info_read στο kernel_proc.c) + test_openinfo_basic στα user_tests, περνά σε 1,2 πυρήνες, valgrind καθαρό. Μένει: sysinfo στο shell, 1-2 ακόμα tests (zombie, fid εξαντλημένα). |
 
 ## Αποφάσεις
 
@@ -68,7 +68,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 - 19/12: pipe_write/pipe_read μεταφέρουν μερικά bytes (όσα χωράνε/υπάρχουν), όπως επιτρέπει το tinyos.h, byte-byte με % PIPE_BUFFER_SIZE (απλό, όχι memcpy).
 - 19/12: ρυθμός δουλειάς: μία μικρή ενότητα τη φορά, με σύντομο «τι και γιατί». Όχι ολόκληρο κομμάτι με ένα prompt.
 
+- 19/12: OpenInfo: stream με cursor πάνω στο PT, ένα procinfo ανά μη-FREE PCB ανά Read, -1 αν το buffer είναι μικρότερο από sizeof(procinfo), 0 στο τέλος.
+
 ## Επόμενο βήμα
 
-Το shell test των pipes (`ls | cap | lenum`), μετά OpenInfo (sys_OpenInfo, info_read) στο kernel_proc.c.
-Ο Σοφοκλής μπορεί πλέον να γράφει sockets, γιατί pipe_read/pipe_write/create_pipe/close δουλεύουν (βλ. συμβόλαιο παραπάνω).
+Shell tests (θέλουν terminals): `ls | cap | lenum` για pipes και `sysinfo` για OpenInfo. Μετά 1-2 ακόμα tests OpenInfo.
+Ο Σοφοκλής μπορεί να γράφει sockets πάνω στα pipes (βλ. συμβόλαιο παραπάνω).
