@@ -55,7 +55,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 | Κομμάτι | Κατάσταση |
 |---|---|
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
-| Pipes | Δεν ξεκίνησε |
+| Pipes | Υλοποιημένα (kernel_pipe.c). pipe_tests 6/6 σε 1,2,4 πυρήνες, thread_tests 14/14, valgrind καθαρό σε 3 tests. Μένει: δοκιμή `ls | cap | lenum` στο shell. |
 | Sockets | Δεν ξεκίνησε (Read/Write θέλουν πρώτα τα pipes) |
 | OpenInfo | Δεν ξεκίνησε |
 
@@ -64,8 +64,11 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 - 19/12: το `count` στο pipe_cb ξεχωρίζει άδειο από γεμάτο buffer. Buffer 8 KB.
 - 19/12: δουλειά χύμα στο κοινό branch `part2` (όχι tickets ανά άτομο).
 
+- 19/12: τα άκρα pipe έχουν πίνακες file_ops reader_ops/writer_ops. Το άκρο που δεν χρησιμοποιείται (π.χ. Write στο reader) επιστρέφει -1, δεν αφήνουμε NULL.
+- 19/12: pipe_write/pipe_read μεταφέρουν μερικά bytes (όσα χωράνε/υπάρχουν), όπως επιτρέπει το tinyos.h, byte-byte με % PIPE_BUFFER_SIZE (απλό, όχι memcpy).
+- 19/12: ρυθμός δουλειάς: μία μικρή ενότητα τη φορά, με σύντομο «τι και γιατί». Όχι ολόκληρο κομμάτι με ένα prompt.
+
 ## Επόμενο βήμα
 
-Pipes πρώτα, γιατί τα χρειάζονται τα sockets: `create_pipe`, `sys_Pipe` (FCB_reserve για 2),
-δύο πίνακες `file_ops` (reader, writer), `pipe_read`, `pipe_write`, τα δύο close.
-Παράλληλα μπορούν να γραφτούν Socket/Listen/Connect/Accept πάνω στα stubs.
+Το shell test των pipes (`ls | cap | lenum`), μετά OpenInfo (sys_OpenInfo, info_read) στο kernel_proc.c.
+Ο Σοφοκλής μπορεί πλέον να γράφει sockets, γιατί pipe_read/pipe_write/create_pipe/close δουλεύουν (βλ. συμβόλαιο παραπάνω).
