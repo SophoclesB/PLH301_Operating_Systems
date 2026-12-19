@@ -1,0 +1,61 @@
+# Part 2: κατάσταση εργασίας (pipes, sockets, OpenInfo)
+
+Κοινό αρχείο για τον Spyros και τον Σοφοκλή. Δουλεύουμε με σειρά «παραλαβή-παράδοση»:
+όποιος μπαίνει διαβάζει αυτό το αρχείο, συνεχίζει, και στο τέλος το ενημερώνει.
+Πριν από το τελικό merge στο main, το αρχείο σβήνεται.
+
+## Ροή κάθε συνεδρίας
+
+Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνεται εδώ).
+
+**Παραλαβή** (στην αρχή, πες στο Claude Code «παραλαβή»):
+1. `git switch part2` και `git pull`.
+2. Διάβασε αυτό το αρχείο και το `git log --oneline -10`.
+3. `make` και τα tests της ενότητας «Tests». Πες μου τι περνά, τι όχι, και ποιο είναι το επόμενο βήμα.
+
+**Παράδοση** (στο τέλος, πες «παράδοση»):
+1. `make` χωρίς νέα warnings και `./validate_api -t 2 basic_tests` 31/31.
+2. Ενημέρωσε τις ενότητες «Κατάσταση» και «Επόμενο βήμα» παρακάτω (σύντομα).
+3. Commit (μικρά, με περιγραφικό μήνυμα) και `git push`.
+
+Αν δουλεύουμε την ίδια ώρα: `git pull` πριν από κάθε push, και μήνυμα στον άλλον «μπαίνω / βγαίνω».
+
+## Συμβόλαιο pipes (μην το αλλάξετε χωρίς να το πείτε στον άλλον)
+
+Τα δηλώνει το `kernel_pipe.h`, τα χρησιμοποιούν και τα sockets.
+- `create_pipe(reader, writer)`: malloc + άδειο buffer. Το καλούν το `sys_Pipe` και το `sys_Accept`.
+- `pipe_write`: >= 1 bytes, ή -1 αν έκλεισε ο reader ή ο writer. Μπλοκάρει όσο είναι γεμάτο.
+- `pipe_read`: >= 1 bytes, 0 = τέλος δεδομένων (άδειο και writer κλειστός), -1 αν έκλεισε ο reader.
+- `pipe_reader_close` / `pipe_writer_close`: κλείνουν ένα άκρο, ξυπνούν το άλλο,
+  free όταν κλείσουν και τα δύο. **Μία φορά ανά άκρο** (στο socket: μετά το close, δείκτης = NULL).
+
+## Αρχεία
+
+| Κομμάτι | Αρχεία |
+|---|---|
+| Pipes | `kernel_pipe.h`, `kernel_pipe.c` |
+| Sockets | `kernel_socket.h`, `kernel_socket.c` |
+| OpenInfo | `kernel_proc.c` (`sys_OpenInfo`) |
+
+## Tests
+
+- Pipes: `./validate_api -c 1,2 -t 1,2 pipe_tests`, shell: `ls | cap | lenum`
+- Sockets: `./validate_api -c 2 -t 2 socket_tests`, shell: `rserver` στο terminal 0, `rcli repeat 10 symposium 10 5` στο 1
+- OpenInfo: δεν έχει έτοιμα tests. Shell: `repeat 10 symposium 10 5` στο terminal 0, `sysinfo` στο 1
+- Πάντα: `./validate_api -t 2 basic_tests` και `thread_tests`
+- Τέλος: `./validate_api -c 1,2,4 -t 0,1,2 pipe_tests socket_tests basic_tests thread_tests`
+
+## Κατάσταση
+
+| Κομμάτι | Κατάσταση |
+|---|---|
+| Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
+| Pipes | Δεν ξεκίνησε |
+| Sockets | Δεν ξεκίνησε (Read/Write θέλουν πρώτα τα pipes) |
+| OpenInfo | Δεν ξεκίνησε |
+
+## Επόμενο βήμα
+
+Pipes πρώτα, γιατί τα χρειάζονται τα sockets: `create_pipe`, `sys_Pipe` (FCB_reserve για 2),
+δύο πίνακες `file_ops` (reader, writer), `pipe_read`, `pipe_write`, τα δύο close.
+Παράλληλα μπορούν να γραφτούν Socket/Listen/Connect/Accept πάνω στα stubs.

@@ -1,5 +1,10 @@
 
 #include "tinyos.h"
+#include "kernel_socket.h"
+
+
+/* port -> listener socket. Global, άρα αρχικά όλα NULL. */
+socket_cb* PORT_MAP[MAX_PORT + 1];
 
 
 Fid_t sys_Socket(port_t port)
