@@ -55,7 +55,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 | Κομμάτι | Κατάσταση |
 |---|---|
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
-| Pipes | Υλοποιημένα (kernel_pipe.c). pipe_tests 6/6 σε 1,2,4 πυρήνες, thread_tests 14/14, valgrind καθαρό σε 3 tests. Μένει: δοκιμή `ls | cap | lenum` στο shell. |
+| Pipes | Υλοποιημένα (kernel_pipe.c). pipe_tests 6/6 σε 1,2,4 πυρήνες, thread_tests 14/14, valgrind καθαρό σε 3 tests. Μένει: δοκιμή του pipeline ls, cap, lenum στο shell. |
 | Sockets | Δεν ξεκίνησε (Read/Write θέλουν πρώτα τα pipes) |
 | OpenInfo | Δεν ξεκίνησε |
 
