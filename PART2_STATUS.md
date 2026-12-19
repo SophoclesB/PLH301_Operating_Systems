@@ -38,9 +38,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 | Κομμάτι | Αρχεία |
 |---|---|
-| Pipes | `kernel_pipe.h`, `kernel_pipe.c` |
+| Pipes | ΤΕΛΕΙΩΣΕ. kernel_pipe.c, pipe_tests 6/6 (1,2,4 πυρήνες), shell `ls, cap, lenum` ΟΚ, valgrind καθαρό. |
 | Sockets | `kernel_socket.h`, `kernel_socket.c` |
-| OpenInfo | `kernel_proc.c` (`sys_OpenInfo`) |
+| OpenInfo | ΤΕΛΕΙΩΣΕ. sys_OpenInfo/info_read (kernel_proc.c), 3 tests στα user_tests (basic, εξαντλημένα fid, zombie), shell `sysinfo` ΟΚ, valgrind καθαρό. |
 
 ## Tests
 
@@ -72,5 +72,5 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 ## Επόμενο βήμα
 
-Shell tests (θέλουν terminals): `ls | cap | lenum` για pipes και `sysinfo` για OpenInfo. Μετά 1-2 ακόμα tests OpenInfo.
-Ο Σοφοκλής μπορεί να γράφει sockets πάνω στα pipes (βλ. συμβόλαιο παραπάνω).
+Μένουν τα sockets (Sofoklis): Socket, Listen, Connect, Accept, Read/Write/Close, ShutDown, και socket_tests.
+Μετά, και οι δύο: όλα τα tests μαζί, valgrind, σχόλια, σβήσιμο αυτού του αρχείου, PR στο main.
