@@ -509,8 +509,93 @@ void sys_Exit(int exitval)
 
 
 
+/*
+	OpenInfo: ένα stream που επιστρέφει, με διαδοχικά Read, ένα procinfo για
+	κάθε PCB που δεν είναι FREE (ζωντανό ή zombie). Το stream θυμάται
+	πού έμεινε με έναν δείκτη (cursor) στον πίνακα διεργασιών PT.
+*/
+typedef struct info_control_block {
+	int cursor;      /* η επόμενη θέση του PT που θα εξετάσουμε (0..MAX_PROC) */
+} info_cb;
+
+
+static int info_read(void* infocb, char* buf, unsigned int size)
+{
+	info_cb* info = infocb;
+
+	/* Κάθε Read επιστρέφει ΕΝΑ ολόκληρο procinfo: αν το buffer είναι μικρό, λάθος */
+	if(size < sizeof(procinfo))
+		return -1;
+
+	/* Προχώρα ως την επόμενη διεργασία που χρησιμοποιείται (όχι FREE) */
+	while(info->cursor < MAX_PROC && PT[info->cursor].pstate == FREE)
+		info->cursor++;
+
+	/* Τέλος του πίνακα: τέλος δεδομένων */
+	if(info->cursor == MAX_PROC)
+		return 0;
+
+	PCB* pcb = &PT[info->cursor];
+	info->cursor++;        /* την επόμενη φορά ξεκινάμε από την επόμενη θέση */
+
+	/* Γεμίζουμε πρώτα ένα τοπικό procinfo. Το memset το μηδενίζει ολόκληρο,
+	   ώστε να μη μείνουν απροσδιόριστα bytes (π.χ. στο args). */
+	procinfo pi;
+	memset(&pi, 0, sizeof(pi));
+	pi.pid = get_pid(pcb);
+	pi.ppid = get_pid(pcb->parent);     /* NOPROC αν δεν έχει parent */
+	pi.alive = (pcb->pstate == ALIVE);
+	pi.thread_count = pcb->thread_count;
+	pi.main_task = pcb->main_task;
+	pi.argl = pcb->argl;
+
+	/* Αντιγράφουμε μόνο τα πρώτα PROCINFO_MAX_ARGS_SIZE bytes των args */
+	if(pcb->args != NULL) {
+		int n = pcb->argl < PROCINFO_MAX_ARGS_SIZE ? pcb->argl : PROCINFO_MAX_ARGS_SIZE;
+		memcpy(pi.args, pcb->args, n);
+	}
+
+	memcpy(buf, &pi, sizeof(pi));
+	return sizeof(pi);
+}
+
+
+static int info_close(void* infocb)
+{
+	free(infocb);
+	return 0;
+}
+
+
+/* Το stream είναι μόνο για ανάγνωση: το Write επιστρέφει -1 */
+static int info_write(void* infocb, const char* buf, unsigned int size)
+{
+	return -1;
+}
+
+
+static file_ops info_ops = {
+	.Open = NULL,
+	.Read = info_read,
+	.Write = info_write,
+	.Close = info_close
+};
+
+
 Fid_t sys_OpenInfo()
 {
-	return NOFILE;
+	Fid_t fid;
+	FCB* fcb;
+
+	/* Δεσμεύουμε ένα fid και ένα FCB. Αποτυγχάνει αν τα fid έχουν εξαντληθεί. */
+	if(! FCB_reserve(1, &fid, &fcb))
+		return NOFILE;
+
+	info_cb* info = xmalloc(sizeof(info_cb));
+	info->cursor = 0;
+
+	fcb->streamobj = info;
+	fcb->streamfunc = &info_ops;
+	return fid;
 }
 
