@@ -51,6 +51,7 @@ pipe_cb* create_pipe(FCB* reader, FCB* writer)
 	p->w_position = 0;
 	p->r_position = 0;
 	p->count = 0;          /* το buffer ξεκινά άδειο */
+	p->busy = 0;
 	return p;
 }
 
@@ -78,9 +79,8 @@ int sys_Pipe(pipe_t* pipe)
 }
 
 
-int pipe_write(void* pipecb, const char* buf, unsigned int n)
+static int write_inner(pipe_cb* p, const char* buf, unsigned int n)
 {
-	pipe_cb* p = pipecb;
 
 	/* Έλεγχος πριν και μετά την αναμονή: αν κάποιο άκρο έκλεισε, -1 */
 	if(p->writer == NULL || p->reader == NULL)
@@ -88,10 +88,11 @@ int pipe_write(void* pipecb, const char* buf, unsigned int n)
 
 	/* while και όχι if: μετά το ξύπνημα ο έλεγχος γίνεται ξανά, γιατί
 	   κάποιος άλλος writer μπορεί να γέμισε το buffer στο μεταξύ. */
-	while(p->count == PIPE_BUFFER_SIZE && p->reader != NULL)
+	while(p->count == PIPE_BUFFER_SIZE && p->reader != NULL && p->writer != NULL)
 		kernel_wait(&p->has_space, SCHED_PIPE);
 
-	if(p->reader == NULL)
+	/* Μπορεί να έκλεισε κάποιο άκρο όσο κοιμόμασταν (π.χ. ShutDown σε socket) */
+	if(p->reader == NULL || p->writer == NULL)
 		return -1;
 
 	/* Γράφουμε όσα χωράνε (το πολύ n), με wrap-around στο τέλος του πίνακα. */
@@ -109,16 +110,19 @@ int pipe_write(void* pipecb, const char* buf, unsigned int n)
 }
 
 
-int pipe_read(void* pipecb, char* buf, unsigned int n)
+static int read_inner(pipe_cb* p, char* buf, unsigned int n)
 {
-	pipe_cb* p = pipecb;
 
 	if(p->reader == NULL)
 		return -1;
 
 	/* Περιμένουμε όσο είναι άδειο, εκτός αν ο writer έχει κλείσει. */
-	while(p->count == 0 && p->writer != NULL)
+	while(p->count == 0 && p->writer != NULL && p->reader != NULL)
 		kernel_wait(&p->has_data, SCHED_PIPE);
+
+	/* Ο reader έκλεισε όσο κοιμόμασταν */
+	if(p->reader == NULL)
+		return -1;
 
 	/* Άδειο και ο writer έκλεισε: τέλος δεδομένων (EOF) */
 	if(p->count == 0)
@@ -139,17 +143,48 @@ int pipe_read(void* pipecb, char* buf, unsigned int n)
 }
 
 
+/* Ελευθερώνει το pipe μόνο όταν έχουν κλείσει και τα δύο άκρα ΚΑΙ δεν έχει
+   μείνει κανένα pipe_read/pipe_write μέσα σε αυτό (αλλιώς θα ξυπνούσε σε
+   ελευθερωμένη μνήμη). Αν υπάρχει τέτοιο, θα το ελευθερώσει αυτό όταν τελειώσει. */
+static void free_if_unused(pipe_cb* p)
+{
+	if(p->reader == NULL && p->writer == NULL && p->busy == 0)
+		free(p);
+}
+
+
+int pipe_write(void* pipecb, const char* buf, unsigned int n)
+{
+	pipe_cb* p = pipecb;
+	p->busy++;
+	int result = write_inner(p, buf, n);
+	p->busy--;
+	free_if_unused(p);
+	return result;
+}
+
+
+int pipe_read(void* pipecb, char* buf, unsigned int n)
+{
+	pipe_cb* p = pipecb;
+	p->busy++;
+	int result = read_inner(p, buf, n);
+	p->busy--;
+	free_if_unused(p);
+	return result;
+}
+
+
 int pipe_writer_close(void* pipecb)
 {
 	pipe_cb* p = pipecb;
 
 	p->writer = NULL;
-	/* Οι readers που κοιμούνται πρέπει να δουν το EOF */
+	/* Οι readers που κοιμούνται πρέπει να δουν το EOF, και οι writers ότι το άκρο έκλεισε */
 	kernel_broadcast(&p->has_data);
+	kernel_broadcast(&p->has_space);
 
-	/* Free μόνο όταν έχουν κλείσει και τα δύο άκρα (αλλιώς double free) */
-	if(p->reader == NULL)
-		free(p);
+	free_if_unused(p);
 	return 0;
 }
 
@@ -161,8 +196,8 @@ int pipe_reader_close(void* pipecb)
 	p->reader = NULL;
 	/* Οι writers που κοιμούνται πρέπει να δουν ότι δεν υπάρχει reader (-1) */
 	kernel_broadcast(&p->has_space);
+	kernel_broadcast(&p->has_data);
 
-	if(p->writer == NULL)
-		free(p);
+	free_if_unused(p);
 	return 0;
 }

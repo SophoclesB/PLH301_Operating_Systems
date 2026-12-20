@@ -50,6 +50,7 @@ struct socket_control_block {
 	FCB* fcb;               /* το FCB του socket, NULL όταν το socket έχει κλείσει */
 	socket_type type;       /* ποιο πεδίο του union ισχύει */
 	port_t port;            /* NOPORT αν δεν έχει port */
+	int connecting;         /* 1 όσο εκκρεμεί ένα Connect πάνω σε αυτό το socket */
 
 	/* Ένα socket είναι κάθε στιγμή ενός μόνο τύπου, άρα αρκεί ένα union. */
 	union {

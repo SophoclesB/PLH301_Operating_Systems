@@ -116,6 +116,7 @@ Fid_t sys_Socket(port_t port)
 	sock->fcb = fcb;
 	sock->type = SOCKET_UNBOUND;
 	sock->port = port;
+	sock->connecting = 0;
 	rlnode_init(& sock->unbound_s.unbound_socket, sock);
 
 	/* Συνδέουμε το FCB με το socket και με τις λειτουργίες του */
@@ -129,7 +130,7 @@ int sys_Listen(Fid_t sock)
 	socket_cb* s = get_socket(sock);
 
 	/* Μη legal fid, ή το socket έχει ήδη αρχικοποιηθεί (δεν είναι UNBOUND) */
-	if(s == NULL || s->type != SOCKET_UNBOUND)
+	if(s == NULL || s->type != SOCKET_UNBOUND || s->connecting)
 		return -1;
 
 	/* Πρέπει να έχει port, και το port να μην έχει ήδη listener */
@@ -213,7 +214,7 @@ int sys_Connect(Fid_t sock, port_t port, timeout_t timeout)
 	socket_cb* client = get_socket(sock);
 
 	/* Μόνο UNBOUND socket μπορεί να συνδεθεί (όχι listener ή ήδη συνδεδεμένο) */
-	if(client == NULL || client->type != SOCKET_UNBOUND)
+	if(client == NULL || client->type != SOCKET_UNBOUND || client->connecting)
 		return -1;
 
 	/* Το port πρέπει να είναι legal (όχι NOPORT) και να έχει listener */
@@ -230,6 +231,7 @@ int sys_Connect(Fid_t sock, port_t port, timeout_t timeout)
 	     περιμένουμε, το πραγματικό κλείσιμο θα γίνει στο FCB_decref στο τέλος). */
 	listener->refcount++;
 	FCB_incref(client->fcb);
+	client->connecting = 1;     /* δεύτερο Connect/Listen στο ίδιο socket απορρίπτεται */
 
 	/* Το αίτημα ζει στη στοίβα μας, γι' αυτό πρέπει να το βγάλουμε από την ουρά
 	   του listener πριν επιστρέψουμε, αν δεν το εξυπηρέτησε ο Accept. */
@@ -243,15 +245,23 @@ int sys_Connect(Fid_t sock, port_t port, timeout_t timeout)
 	kernel_signal(& listener->listener_s.req_available);
 
 	/* Αρνητικό timeout σημαίνει άπειρη αναμονή. Αλλιώς ms -> µs για το kernel_timedwait. */
-	TimerDuration wait = ((long) timeout < 0) ? NO_TIMEOUT : timeout * 1000ul;
+	TimerDuration wait;
+	if((long) timeout < 0 || timeout > NO_TIMEOUT / 1000)
+		wait = NO_TIMEOUT;          /* άπειρη, ή τόσο μεγάλη που το *1000 θα ξεχείλιζε */
+	else
+		wait = timeout * 1000ul;
 
-	/* Περιμένουμε ώσπου να γίνει δεκτό το αίτημα, να κλείσει ο listener ή να λήξει ο χρόνος */
+	/* Περιμένουμε ώσπου να γίνει δεκτό το αίτημα, να κλείσει ο listener ή να λήξει ο χρόνος.
+	   Τη connected_cv τη ξυπνούν μόνο το Accept και το Close του listener, και τα δύο
+	   τερματίζουν το loop, άρα το timeout δεν μπορεί να ξαναρχίσει από την αρχή. */
 	while(! req.admitted && PORT_MAP[port] == listener) {
 		if(! kernel_timedwait(& req.connected_cv, SCHED_USER, wait))
 			break;           /* timeout */
 	}
 
 	int admitted = req.admitted;
+	if(! admitted)
+		client->connecting = 0;   /* αν έγινε δεκτό, το socket είναι πλέον PEER */
 	if(! admitted)
 		rlist_remove(& req.queue_node);
 

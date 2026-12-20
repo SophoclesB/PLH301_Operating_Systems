@@ -33,6 +33,9 @@ typedef struct pipe_control_block {
 	                           όταν w_position == r_position δεν ξέρουμε αν το
 	                           buffer είναι άδειο ή γεμάτο. */
 
+	int busy;               /* πόσα pipe_read/pipe_write εκτελούνται τώρα πάνω στο pipe
+	                           (και κοιμούνται ίσως). Το free γίνεται μόνο όταν είναι 0. */
+
 	char buffer[PIPE_BUFFER_SIZE];
 } pipe_cb;
 
