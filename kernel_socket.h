@@ -33,17 +33,21 @@ typedef struct unbound_socket {
 	rlnode unbound_socket;
 } unbound_socket;
 
-/* Πεδία μόνο για peer socket: ο απέναντι και τα δύο pipes. */
+/* Πεδία μόνο για peer socket: τα δύο pipes της σύνδεσης.
+   Δεν κρατάμε δείκτη στο socket της άλλης άκρης: δεν τον χρειαζόμαστε
+   (η επικοινωνία γίνεται μέσω των pipes) και θα μπορούσε να δείχνει σε
+   socket που έχει ήδη κλείσει. */
 typedef struct peer_socket {
-	socket_cb* peer;        /* το socket στην άλλη άκρη */
-	pipe_cb* write_pipe;    /* εδώ γράφει αυτό το socket */
-	pipe_cb* read_pipe;     /* από εδώ διαβάζει αυτό το socket */
+	pipe_cb* write_pipe;    /* εδώ γράφει αυτό το socket (NULL αν έγινε ShutDown) */
+	pipe_cb* read_pipe;     /* από εδώ διαβάζει αυτό το socket (NULL αν έγινε ShutDown) */
 } peer_socket;
 
 /** @brief Socket control block. */
 struct socket_control_block {
-	uint refcount;          /* πόσοι κρατούν δείκτη σε αυτό (π.χ. Accept/Connect σε αναμονή) */
-	FCB* fcb;               /* το FCB του socket */
+	uint refcount;          /* πόσα Accept/Connect περιμένουν τώρα πάνω σε αυτό το socket.
+	                           Όσο είναι > 0, το Close δεν κάνει free (θα το κάνει το τελευταίο
+	                           Accept/Connect που θα ξυπνήσει). */
+	FCB* fcb;               /* το FCB του socket, NULL όταν το socket έχει κλείσει */
 	socket_type type;       /* ποιο πεδίο του union ισχύει */
 	port_t port;            /* NOPORT αν δεν έχει port */
 
