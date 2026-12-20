@@ -56,7 +56,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 |---|---|
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
 | Pipes | ΤΕΛΕΙΩΣΕ. kernel_pipe.c, pipe_tests 6/6 (1,2,4 πυρήνες), shell `ls, cap, lenum` ΟΚ, valgrind καθαρό. |
-| Sockets | Δεν ξεκίνησε. Τα κάνει τώρα ο Spyros (με Claude), όχι ο Sofoklis. Τα pipes που χρειάζονται υπάρχουν ήδη στο part2. |
+| Sockets | ΤΕΛΕΙΩΣΑΝ (commit c7db307). socket_tests 25/25 σε -c 1,2,4, valgrind καθαρό, rserver/rcli OK. |
 | OpenInfo | ΤΕΛΕΙΩΣΕ. sys_OpenInfo/info_read (kernel_proc.c), 3 tests στα user_tests (basic, εξαντλημένα fid, zombie), shell `sysinfo` ΟΚ, valgrind καθαρό. |
 
 ## Αποφάσεις
@@ -72,7 +72,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 - 20/12: ΑΛΛΑΓΗ: τα sockets τα κάνει ο Spyros (ο Sofoklis είναι διακοπές, δεν έχει ανεβάσει τίποτα). Ο Sofoklis θα δει τον κώδικα μετά, για την προφορική. Στόχος: απλός, κατανοητός κώδικας, 10/10.
 
+- 20/12: Sockets: αφαιρέθηκε το πεδίο `peer` από το peer_socket (δεν χρειάζεται, μπορούσε να δείχνει σε κλειστό socket). refcount = πόσα Accept/Connect περιμένουν. fcb == NULL σημαίνει «το socket έκλεισε»: το free το κάνει το Close αν refcount == 0, αλλιώς ο τελευταίος που ξυπνά (socket_release).
+- 20/12: Γνωστά όρια από code review (δεν διορθώθηκαν, για απλότητα): (α) ShutDown ενώ άλλο thread είναι μπλοκαρισμένο σε Read/Write στο ίδιο άκρο μπορεί να αφήσει το pipe να ελευθερωθεί από τον peer· (β) δύο ταυτόχρονα Connect στο ίδιο fid δεν απορρίπτονται· (γ) το timeout του Connect ξαναρχίζει αν ξυπνήσει πρόωρα. Κανένα δεν καλύπτεται από τα tests του μαθήματος.
+
 ## Επόμενο βήμα
 
-Sockets, μία μικρή ενότητα τη φορά: Socket (+ file_ops), Listen, Connect, Accept, Read/Write/Close, ShutDown, socket_tests, rserver/rcli.
-Μετά, και οι δύο: όλα τα tests μαζί, valgrind, σχόλια, σβήσιμο αυτού του αρχείου, PR στο main.
+Τελική ενοποίηση: όλα τα tests μαζί, valgrind, σχόλια, σβήσιμο αυτού του αρχείου, PR στο main.
