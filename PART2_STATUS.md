@@ -56,7 +56,7 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 |---|---|
 | Skeleton | Έτοιμο: headers + stubs. make OK, basic_tests 31/31. |
 | Pipes | ΤΕΛΕΙΩΣΕ. kernel_pipe.c, pipe_tests 6/6 (1,2,4 πυρήνες), shell `ls, cap, lenum` ΟΚ, valgrind καθαρό. |
-| Sockets | Δεν ξεκίνησε. Τα pipes που χρειάζονται υπάρχουν ήδη στο part2. |
+| Sockets | Δεν ξεκίνησε. Τα κάνει τώρα ο Spyros (με Claude), όχι ο Sofoklis. Τα pipes που χρειάζονται υπάρχουν ήδη στο part2. |
 | OpenInfo | ΤΕΛΕΙΩΣΕ. sys_OpenInfo/info_read (kernel_proc.c), 3 tests στα user_tests (basic, εξαντλημένα fid, zombie), shell `sysinfo` ΟΚ, valgrind καθαρό. |
 
 ## Αποφάσεις
@@ -70,7 +70,9 @@ Branch: `part2` (κοινό, όλη η δουλειά του Part 2 γίνετα
 
 - 19/12: OpenInfo: stream με cursor πάνω στο PT, ένα procinfo ανά μη-FREE PCB ανά Read, -1 αν το buffer είναι μικρότερο από sizeof(procinfo), 0 στο τέλος.
 
+- 20/12: ΑΛΛΑΓΗ: τα sockets τα κάνει ο Spyros (ο Sofoklis είναι διακοπές, δεν έχει ανεβάσει τίποτα). Ο Sofoklis θα δει τον κώδικα μετά, για την προφορική. Στόχος: απλός, κατανοητός κώδικας, 10/10.
+
 ## Επόμενο βήμα
 
-Μένουν τα sockets (Sofoklis): Socket, Listen, Connect, Accept, Read/Write/Close, ShutDown, και socket_tests.
+Sockets, μία μικρή ενότητα τη φορά: Socket (+ file_ops), Listen, Connect, Accept, Read/Write/Close, ShutDown, socket_tests, rserver/rcli.
 Μετά, και οι δύο: όλα τα tests μαζί, valgrind, σχόλια, σβήσιμο αυτού του αρχείου, PR στο main.
