@@ -2795,11 +2795,106 @@ BOOT_TEST(test_mlfq_mutex_contention_lowers_priority,
 }
 
 
+/* Διαβάζει όλο το stream του OpenInfo και ελέγχει τα βασικά του. */
+BOOT_TEST(test_openinfo_basic,
+	"OpenInfo returns one procinfo per used PCB, then 0, and rejects small buffers"
+	)
+{
+	Fid_t fid = OpenInfo();
+	ASSERT(fid != NOFILE);
+
+	/* Buffer μικρότερο από ένα procinfo: λάθος */
+	char tiny[4];
+	ASSERT(Read(fid, tiny, sizeof(tiny)) == -1);
+
+	/* Δεν μπορούμε να γράψουμε στο stream */
+	ASSERT(Write(fid, "x", 1) == -1);
+
+	procinfo info;
+	int count = 0, found_self = 0, found_init = 0;
+	while(Read(fid, (char*) &info, sizeof(info)) == sizeof(info)) {
+		count++;
+		if(info.pid == GetPid()) {
+			found_self = 1;
+			ASSERT(info.alive);
+			ASSERT(info.thread_count >= 1);
+		}
+		if(info.pid == 1) found_init = 1;
+	}
+	ASSERT(count >= 2);          /* τουλάχιστον η idle (0) και η init (1) */
+	ASSERT(found_self);          /* βλέπουμε τον εαυτό μας */
+	ASSERT(found_init);
+	/* Μετά το τέλος, κάθε Read δίνει 0 */
+	ASSERT(Read(fid, (char*) &info, sizeof(info)) == 0);
+	ASSERT(Close(fid) == 0);
+	return 0;
+}
+
+
+BOOT_TEST(test_openinfo_fails_on_exhausted_fid,
+	"OpenInfo returns NOFILE if the fids are exhausted"
+	)
+{
+	/* Γεμίζουμε όλα τα fid με streams OpenInfo (το fid 0 πιθανόν ήδη χρησιμοποιείται) */
+	int opened = 0;
+	while(OpenInfo() != NOFILE)
+		opened++;
+	ASSERT(opened > 0);
+	ASSERT(OpenInfo() == NOFILE);
+	return 0;
+}
+
+
+/* Το παιδί τερματίζει αμέσως και ο γονιός δεν κάνει ακόμα WaitChild. */
+static int exit_immediately(int argl, void* args)
+{
+	return 0;
+}
+
+BOOT_TEST(test_openinfo_shows_zombie,
+	"OpenInfo shows a child that has exited (not yet waited for) as a zombie"
+	)
+{
+	Pid_t child = Exec(exit_immediately, 0, NULL);
+	ASSERT(child != NOPROC);
+
+	/* Δίνουμε χρόνο στο παιδί να τερματίσει. ΔΕΝ κάνουμε WaitChild (θα το
+	   έκανε FREE), ώστε να μείνει zombie. */
+	sleep_thread(1);
+
+	int found_zombie = 0;
+	Fid_t fid = OpenInfo();
+	ASSERT(fid != NOFILE);
+	procinfo info;
+	while(Read(fid, (char*) &info, sizeof(info)) == sizeof(info)) {
+		if(info.pid == child) {
+			ASSERT(info.ppid == GetPid());   /* ο γονιός του είμαστε εμείς */
+			ASSERT(!info.alive);             /* zombie: alive == 0 */
+			found_zombie = 1;
+		}
+	}
+	Close(fid);
+	ASSERT(found_zombie);
+
+	/* Μετά το WaitChild η διεργασία γίνεται FREE και δεν εμφανίζεται πια */
+	ASSERT(WaitChild(child, NULL) == child);
+	fid = OpenInfo();
+	ASSERT(fid != NOFILE);
+	while(Read(fid, (char*) &info, sizeof(info)) == sizeof(info))
+		ASSERT(info.pid != child);
+	Close(fid);
+	return 0;
+}
+
+
 TEST_SUITE(user_tests,
 	"These are tests defined by the user."
 	)
 {
 	&dummy_user_test,
+	&test_openinfo_basic,
+	&test_openinfo_fails_on_exhausted_fid,
+	&test_openinfo_shows_zombie,
 	&test_mlfq_new_thread_starts_at_top,
 	&test_mlfq_cpu_bound_drops_to_lowest,
 	&test_mlfq_boost_lifts_starved_threads,
